@@ -46,6 +46,9 @@ function limitSetting(string $key, mixed $value): void
 function limitManager(int $guests, bool $internal = false): LargePartyBookingManager
 {
     $location = Mockery::mock(Location::class)->makePartial();
+    // ti-ext-reservation 4.3 asks these in makeTimeSlots(); they come from a model extension the partial mock does not carry.
+    $location->shouldReceive('isReservationEnabled')->andReturn(true);
+    $location->shouldReceive('shouldIncludeReservationStartTime')->andReturn(false);
     $location->shouldReceive('newWorkingSchedule')->andReturnUsing(function () {
         $schedule = WorkingSchedule::create([0, 5], ['monday' => [['11:00', '22:00']]]);
         $schedule->setType('opening');
@@ -351,7 +354,7 @@ it('lets the booking through, and logs, when the check throws', function (): voi
 
     $broken = new class extends LargePartyBookingManager
     {
-        public function isTimeslotsFullyBookedOn(Collection $timeslots, Carbon $date, ?int $noOfGuest = null): array
+        public function isTimeslotsFullyBookedOn(Collection $timeslots, Carbon $date, ?int $noOfGuest = null, ?string $holdToken = null): array
         {
             throw new RuntimeException('schedule exploded');
         }
@@ -385,6 +388,9 @@ function trimManager(int $guests, string $close = '15:00', bool $internal = fals
     (new ReflectionProperty(ClosureNotes::class, 'openingHours'))->setValue(null, [1 => ['11:00', $close]]);
 
     $location = Mockery::mock(Location::class)->makePartial();
+    // ti-ext-reservation 4.3 asks these in makeTimeSlots(); they come from a model extension the partial mock does not carry.
+    $location->shouldReceive('isReservationEnabled')->andReturn(true);
+    $location->shouldReceive('shouldIncludeReservationStartTime')->andReturn(false);
     $location->shouldReceive('newWorkingSchedule')->andReturnUsing(function () use ($close) {
         $schedule = WorkingSchedule::create([0, 3000], ['monday' => [['11:00', $close]]]);
         $schedule->setType('opening');
