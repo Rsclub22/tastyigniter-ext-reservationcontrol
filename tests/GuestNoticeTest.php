@@ -171,3 +171,22 @@ it('gives nothing on a day with neither', function (): void {
     BlockedDates::block('2030-12-30', 'Anderer Tag', online: true, notice: 'Nicht dieser');
     expect(GuestNotice::forDate(NOTICE_DAY))->toBe([]);
 });
+
+// ---- the guest text does not feed the counting rules ---------------------------------
+
+it('reads neither times nor a guest cap from the guest text of an opted-in note', function (): void {
+    $note = noteWith('SILVESTER 17.00 UHR MAXIMAL 40 PAX ONLINE BUCHBAR : Liebe Gäste Silvester haben wir abends von 17 bis maximal 21 Uhr geöffnet. Wir schließen spätestens 21.15 die Gaststätte zu !!! Ihr Team vom braunen Ross.');
+
+    expect(ClosureNotes::isOnlineOpen($note))->toBeTrue()
+        ->and(ClosureNotes::guestText($note))->toStartWith('Liebe Gäste Silvester')
+        ->and(ClosureNotes::times([$note]))->toBe(['17:00'])
+        ->and(ClosureNotes::maxPax([$note]))->toBe(40)
+        ->and(ClosureNotes::maxPaxPerTime([$note]))->toBe(['17:00' => 40]);
+});
+
+it('still reads times and caps after a negated keyword, which shows nothing to guests', function (): void {
+    $note = noteWith('Feier 17 Uhr, nicht online buchbar: bis maximal 21 Uhr');
+
+    expect(ClosureNotes::times([$note]))->toBe(['17:00', '21:00'])
+        ->and(ClosureNotes::maxPax([$note]))->toBe(21);
+});
