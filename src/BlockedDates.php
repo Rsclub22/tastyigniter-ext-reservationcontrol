@@ -53,12 +53,12 @@ class BlockedDates
         // arrays, but it does not set the "serialized" column - reading would
         // then return a string. And state the group explicitly, because the
         // setting() helper only reads "config".
+        //
+        // Core 4.6 JSON-decodes every stored value on read, so the same row now
+        // comes back as an array. Both shapes are accepted: returning [] for the
+        // array would silently unblock every day.
         $raw = Settings::get(self::SETTING, '', self::GROUP);
-        if (! is_string($raw) || $raw === '') {
-            return [];
-        }
-
-        $dates = json_decode($raw, true);
+        $dates = is_string($raw) && $raw !== '' ? json_decode($raw, true) : $raw;
         if (! is_array($dates)) {
             return [];
         }

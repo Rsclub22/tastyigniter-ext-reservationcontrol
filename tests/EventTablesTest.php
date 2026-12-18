@@ -51,6 +51,9 @@ function eventNoteHoldingAllTables(string $comment): void
 function eventBlocked(array $times, int $guests = 2): array
 {
     $location = Mockery::mock(Location::class)->makePartial();
+    // ti-ext-reservation 4.3 asks these in makeTimeSlots(); they come from a model extension the partial mock does not carry.
+    $location->shouldReceive('isReservationEnabled')->andReturn(true);
+    $location->shouldReceive('shouldIncludeReservationStartTime')->andReturn(false);
     $location->shouldReceive('newWorkingSchedule')->andReturnUsing(fn () => tap(WorkingSchedule::create([0, 5], []), fn ($s) => $s->setType('opening')));
     $location->location_id = 1;
     $location->shouldReceive('getReservationStayTime')->andReturn(120);

@@ -107,6 +107,9 @@ it('reads the phone booking horizon and falls back to 365 days', function (): vo
 function managerFor(int $guests): LargePartyBookingManager
 {
     $location = Mockery::mock(Location::class)->makePartial();
+    // ti-ext-reservation 4.3 asks these in makeTimeSlots(); they come from a model extension the partial mock does not carry.
+    $location->shouldReceive('isReservationEnabled')->andReturn(true);
+    $location->shouldReceive('shouldIncludeReservationStartTime')->andReturn(false);
     $location->shouldReceive('newWorkingSchedule')->andReturnUsing(function () {
         $open = [['12:00', '14:00']];
         $schedule = WorkingSchedule::create([0, 5], [
