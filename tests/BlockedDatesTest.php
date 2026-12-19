@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Igniter\System\Models\Settings as SystemSettings;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Wagnersnetz\ReservationControl\BlockedDates;
 use Wagnersnetz\ReservationControl\Http\Controllers\InternalApiController;
@@ -13,6 +14,12 @@ use Wagnersnetz\ReservationControl\Http\Controllers\InternalBookingController;
 function storeRawBlockedDates(string $json): void
 {
     SystemSettings::set('reservetweaks_blocked_dates', $json, 'prefs');
+}
+
+/** The stored text itself: core 4.6 decodes values on Settings::get(), the format on disk is what counts. */
+function storedBlockedDates(): string
+{
+    return (string) DB::table('settings')->where('sort', 'prefs')->where('item', 'reservetweaks_blocked_dates')->value('value');
 }
 
 it('keeps an old-format blocked day blocking', function (): void {
@@ -61,7 +68,7 @@ it('blocks by default and stores the new shape', function (): void {
     BlockedDates::block('2030-12-24', 'Betriebsferien');
     BlockedDates::block('2030-12-31', 'Silvester', online: true);
 
-    $stored = json_decode((string) SystemSettings::get('reservetweaks_blocked_dates', '', 'prefs'), true);
+    $stored = json_decode(storedBlockedDates(), true);
 
     expect($stored)->toBe([
         '2030-12-24' => ['grund' => 'Betriebsferien', 'online' => false, 'hinweis' => ''],
@@ -84,7 +91,7 @@ it('takes the optional online flag through the API and defaults it to off', func
 it('stores the guest notice as the third key and reads it back', function (): void {
     BlockedDates::block('2030-12-31', 'Silvester', online: true, notice: 'Silvestermenü ab 18 Uhr');
 
-    $stored = json_decode((string) SystemSettings::get('reservetweaks_blocked_dates', '', 'prefs'), true);
+    $stored = json_decode(storedBlockedDates(), true);
 
     expect($stored['2030-12-31'])->toBe(['grund' => 'Silvester', 'online' => true, 'hinweis' => 'Silvestermenü ab 18 Uhr'])
         ->and(BlockedDates::notice('2030-12-31'))->toBe('Silvestermenü ab 18 Uhr')

@@ -87,8 +87,14 @@ class LargePartyBookingManager extends BookingManager
      * (Reservation::listFullyBookedTimeslots returns the complete list when
      * there are 0 fitting tables). Such reservations run by arrangement anyway,
      * so the check is dropped.
+     *
+     * $holdToken came with ti-ext-reservation 4.3 (a guest's own table hold is
+     * not counted against them). It is accepted so the signature stays
+     * compatible with the parent, and ignored: this check never asks the
+     * platform's table lookup, TableAllocator decides, and it knows no holds.
+     * An optional parameter the parent lacks is allowed, so 4.2 works as well.
      */
-    public function isTimeslotsFullyBookedOn(Collection $timeslots, Carbon $date, ?int $noOfGuest = null): array
+    public function isTimeslotsFullyBookedOn(Collection $timeslots, Carbon $date, ?int $noOfGuest = null, ?string $holdToken = null): array
     {
         $booked = $this->blockedDateTimes($timeslots, $date, $noOfGuest);
 

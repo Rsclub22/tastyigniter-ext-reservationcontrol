@@ -60,6 +60,9 @@ function facingManager(int $guests, string $close = '22:00', int $horizon = 3000
     (new ReflectionProperty(ClosureNotes::class, 'openingHours'))->setValue(null, [1 => ['11:00', $close]]);
 
     $location = Mockery::mock(Location::class)->makePartial();
+    // ti-ext-reservation 4.3 asks these in makeTimeSlots(); they come from a model extension the partial mock does not carry.
+    $location->shouldReceive('isReservationEnabled')->andReturn(true);
+    $location->shouldReceive('shouldIncludeReservationStartTime')->andReturn(false);
     $location->shouldReceive('newWorkingSchedule')->andReturnUsing(function () use ($close, $horizon) {
         $schedule = WorkingSchedule::create([0, $horizon], ['monday' => [['11:00', $close]]]);
         $schedule->setType('opening');

@@ -4,6 +4,18 @@
 
 ### Fixed
 
+- A closure note's guest text (after "online buchbar:") was read as part of the rules: "von 17
+  bis maximal 21 Uhr geöffnet" capped every time at 21 guests instead of the note's "MAXIMAL
+  40 PAX", and phone intake offered 21:00 as a time. Times and guest caps now come only from
+  the note itself, as event slots already did. A negated keyword ("nicht online buchbar:")
+  shows nothing to guests, so the text after it still counts.
+- With ti-ext-reservation 4.3 the extension did not load: the platform's
+  `isTimeslotsFullyBookedOn()` gained a `?string $holdToken` parameter, and the override no
+  longer matched (fatal error). The override accepts it now and ignores it (TableAllocator
+  decides, it knows no table holds); 4.2 keeps working.
+- With TastyIgniter core 4.6 every blocked day was silently unblocked: the core now
+  JSON-decodes setting values on read, so the stored blocked days came back as an array and
+  were taken for "nothing stored". Both shapes are read now; the stored format is unchanged.
 - The API reported the location's stay time as every reservation's `duration`, whatever the
   reservation was saved with: the core appends `duration`, and Laravel serialises an appended
   attribute by calling its getter with null. A client that saved the reservation back (the

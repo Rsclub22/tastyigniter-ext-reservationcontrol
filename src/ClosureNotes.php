@@ -283,6 +283,22 @@ class ClosureNotes
     }
 
     /**
+     * The text the counting rules read: operative(), and for an opted-in note
+     * without its guest text after "online buchbar:" too. That text describes
+     * the evening for guests ("von 17 bis maximal 21 Uhr geöffnet"); a time or
+     * a "maximal 21" in it must neither offer a time nor cap the guests.
+     *
+     * Only for an opted-in note: when the keyword is negated, nothing after it
+     * is shown to guests, so it stays an ordinary part of the internal note.
+     */
+    private static function ruleText(Reservation $note): string
+    {
+        return self::isOnlineOpen($note)
+            ? (string) preg_replace(self::GUEST_TEXT_PATTERN, '', self::operative($note))
+            : self::operative($note);
+    }
+
+    /**
      * The guest text after "GÄSTEHINWEIS:", trimmed - advertised, never bookable and
      * never a reason to open anything. '' without a colon or without text; the
      * first occurrence that carries a text wins. Independent of the online
@@ -382,7 +398,7 @@ class ClosureNotes
         $times = [];
 
         foreach ($notes as $note) {
-            if (! $text = trim(self::operative($note))) {
+            if (! $text = trim(self::ruleText($note))) {
                 continue;
             }
 
@@ -421,7 +437,7 @@ class ClosureNotes
         $values = [];
 
         foreach ($notes as $note) {
-            if (! $text = trim(self::operative($note))) {
+            if (! $text = trim(self::ruleText($note))) {
                 continue;
             }
 
@@ -488,7 +504,7 @@ class ClosureNotes
         $plan = [];
 
         foreach ($notes as $note) {
-            if (! $text = trim(self::operative($note))) {
+            if (! $text = trim(self::ruleText($note))) {
                 continue;
             }
 
@@ -596,9 +612,7 @@ class ClosureNotes
         // What a note says to guests ("online buchbar: Märchenabend mit Menü ab
         // 18 Uhr") describes the evening, it does not name a booking time: it
         // is left out, so that a time in it never opens a slot of its own.
-        $text = self::isOnlineOpen($note)
-            ? (string) preg_replace(self::GUEST_TEXT_PATTERN, '', self::operative($note))
-            : self::operative($note);
+        $text = self::ruleText($note);
 
         if (preg_match_all(self::EVENT_TIME_PATTERN, $text, $matches, PREG_SET_ORDER)) {
             foreach ($matches as $m) {
